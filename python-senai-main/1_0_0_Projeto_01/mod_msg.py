@@ -1,4 +1,4 @@
-import pyfiglet
+import  pyfiglet
 def msg_inicial(): 
 
     print("seja bem vindo \n")

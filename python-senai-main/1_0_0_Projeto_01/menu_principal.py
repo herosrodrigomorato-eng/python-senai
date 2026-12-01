@@ -15,7 +15,5 @@ def recebe_opçao():
                 cotafrete.executar()
             case _: 
                 print("opçao invalida \n")
-def main():
-        mod_msg.msg_menu_prinicipal()
-        recebe_opçao()
+
 

@@ -1,0 +1,278 @@
+import random
+import tkinter as tk
+from tkinter import messagebox
+
+# Pool com 18 pares distintos (suficiente até a grade 6x6)
+SIMBOLOS_POOL = [
+    ("★", "#E74C3C"),
+    ("♦", "#3498DB"),
+    ("♠", "#2ECC71"),
+    ("♣", "#F1C40F"),
+    ("♥", "#9B59B6"),
+    ("▲", "#E67E22"),
+    ("●", "#1ABC9C"),
+    ("■", "#34495E"),
+    ("☀", "#D35400"),
+    ("☁", "#7F8C8D"),
+    ("☂", "#2980B9"),
+    ("☃", "#16A085"),
+    ("✈", "#8E44AD"),
+    ("⚓", "#2C3E50"),
+    ("⚡", "#F39C12"),
+    ("❄", "#00CEC9"),
+    ("♫", "#E84393"),
+    ("✿", "#6C5CE7"),
+]
+
+# Configuração dos 5 níveis: (linhas, colunas, tempo_visualizacao_ms, tempo_inicial_seg)
+NIVEIS = {
+    1: (2, 3, 900, 15),  # 3 pares | 15s iniciais
+    2: (3, 4, 800, 25),  # 6 pares | 25s iniciais
+    3: (4, 4, 700, 35),  # 8 pares | 35s iniciais
+    4: (4, 5, 600, 45),  # 10 pares | 45s iniciais
+    5: (6, 6, 500, 75),  # 18 pares | 75s iniciais
+}
+
+
+class JogoMemoriaTempo:
+
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Jogo da Memória - Contra o Tempo")
+        self.root.resizable(False, False)
+        self.root.configure(bg="#2C3E50")
+
+        self.nivel = 1
+        self.jogadas_totais = 0
+        self.jogadas_nivel = 0
+        self.pares_encontrados = 0
+        self.tempo_restante = 0
+        self.timer_id = None
+        self.jogo_ativo = False
+        self.selecionados = []
+        self.bloqueado = False
+        self.botoes = []
+
+        # Cabeçalho com Nível e Jogadas
+        self.lbl_info = tk.Label(
+            root,
+            text="",
+            font=("Arial", 12, "bold"),
+            bg="#2C3E50",
+            fg="white",
+        )
+        self.lbl_info.pack(pady=(10, 2), padx=15)
+
+        # Indicador de Tempo
+        self.lbl_tempo = tk.Label(
+            root,
+            text="",
+            font=("Arial", 14, "bold"),
+            bg="#2C3E50",
+            fg="#2ECC71",
+        )
+        self.lbl_tempo.pack(pady=(2, 8))
+
+        # Frame principal (onde fica o tabuleiro ou a tela de Game Over)
+        self.frame_tabuleiro = tk.Frame(root, bg="#2C3E50")
+        self.frame_tabuleiro.pack(padx=15, pady=5)
+
+        # Botão inferior para reiniciar a qualquer momento
+        self.btn_reiniciar = tk.Button(
+            root,
+            text="Reiniciar do Nível 1",
+            font=("Arial", 10, "bold"),
+            bg="#ECF0F1",
+            fg="#2C3E50",
+            command=self.reiniciar_jogo,
+        )
+        self.btn_reiniciar.pack(pady=12)
+
+        self.carregar_nivel()
+
+    def cancelar_timer(self):
+        if self.timer_id is not None:
+            self.root.after_cancel(self.timer_id)
+            self.timer_id = None
+
+    def reiniciar_jogo(self):
+        self.cancelar_timer()
+        self.nivel = 1
+        self.jogadas_totais = 0
+        self.btn_reiniciar.pack(pady=12)
+        self.carregar_nivel()
+
+    def limpar_area_central(self):
+        for widget in self.frame_tabuleiro.winfo_children():
+            widget.destroy()
+
+    def carregar_nivel(self):
+        self.cancelar_timer()
+        self.limpar_area_central()
+        self.frame_tabuleiro.configure(bg="#2C3E50")
+
+        linhas, colunas, self.tempo_ms, self.tempo_restante = NIVEIS[self.nivel]
+        total_cartas = linhas * colunas
+        self.total_pares = total_cartas // 2
+
+        self.jogadas_nivel = 0
+        self.pares_encontrados = 0
+        self.selecionados.clear()
+        self.bloqueado = False
+        self.jogo_ativo = True
+
+        self.atualizar_placar()
+        self.atualizar_label_tempo()
+
+        pares_nivel = random.sample(SIMBOLOS_POOL, self.total_pares)
+        self.cartas = pares_nivel * 2
+        random.shuffle(self.cartas)
+        self.botoes = []
+
+        tam_fonte = 16 if linhas >= 6 else 20
+        largura = 3 if colunas >= 5 else 4
+        altura = 1 if linhas >= 6 else 2
+
+        for i in range(total_cartas):
+            btn = tk.Button(
+                self.frame_tabuleiro,
+                text="?",
+                font=("Arial", tam_fonte, "bold"),
+                width=largura,
+                height=altura,
+                bg="#95A5A6",
+                fg="white",
+                command=lambda idx=i: self.virar_carta(idx),
+            )
+            btn.grid(row=i // colunas, column=i % colunas, padx=4, pady=4)
+            self.botoes.append(btn)
+
+        self.timer_id = self.root.after(1000, self.contar_tempo)
+
+    def contar_tempo(self):
+        if not self.jogo_ativo:
+            return
+
+        self.tempo_restante -= 1
+        self.atualizar_label_tempo()
+
+        if self.tempo_restante <= 0:
+            self.exibir_game_over()
+        else:
+            self.timer_id = self.root.after(1000, self.contar_tempo)
+
+    def exibir_game_over(self):
+        self.jogo_ativo = False
+        self.bloqueado = True
+        self.cancelar_timer()
+        self.btn_reiniciar.pack_forget()  # Esconde o botão pequeno inferior
+
+        self.limpar_area_central()
+        self.frame_tabuleiro.configure(bg="#C0392B")
+
+        lbl_go = tk.Label(
+            self.frame_tabuleiro,
+            text="GAME OVER",
+            font=("Arial", 44, "bold"),
+            bg="#C0392B",
+            fg="white",
+        )
+        lbl_go.pack(padx=40, pady=(35, 10))
+
+        lbl_motivo = tk.Label(
+            self.frame_tabuleiro,
+            text=f"O tempo acabou no Nível {self.nivel}!\nPares encontrados: {self.pares_encontrados}/{self.total_pares}",
+            font=("Arial", 14, "bold"),
+            bg="#C0392B",
+            fg="#FADBD8",
+        )
+        lbl_motivo.pack(pady=(0, 25))
+
+        btn_tentar = tk.Button(
+            self.frame_tabuleiro,
+            text="JOGAR NOVAMENTE",
+            font=("Arial", 13, "bold"),
+            bg="white",
+            fg="#C0392B",
+            padx=20,
+            pady=8,
+            command=self.reiniciar_jogo,
+        )
+        btn_tentar.pack(pady=(0, 35))
+
+    def atualizar_label_tempo(self, bonus=False):
+        cor = "#E74C3C" if self.tempo_restante <= 5 else "#2ECC71"
+        texto = f"Tempo: {self.tempo_restante}s"
+        if bonus:
+            texto += "  (+2s!)"
+            cor = "#F1C40F"
+        self.lbl_tempo.config(text=texto, fg=cor)
+
+    def atualizar_placar(self):
+        self.lbl_info.config(
+            text=f"Nível: {self.nivel}/5  |  Jogadas (Nível): {self.jogadas_nivel}  |  Total: {self.jogadas_totais}"
+        )
+
+    def virar_carta(self, idx):
+        if not self.jogo_ativo or self.bloqueado or idx in self.selecionados:
+            return
+        if self.botoes[idx]["state"] == "disabled":
+            return
+
+        simbolo, cor = self.cartas[idx]
+        self.botoes[idx].config(text=simbolo, bg=cor, fg="white")
+        self.selecionados.append(idx)
+
+        if len(self.selecionados) == 2:
+            self.jogadas_nivel += 1
+            self.jogadas_totais += 1
+            self.atualizar_placar()
+            self.bloqueado = True
+            self.root.after(self.tempo_ms, self.verificar_par)
+
+    def verificar_par(self):
+        if not self.jogo_ativo:
+            return
+
+        idx1, idx2 = self.selecionados
+
+        if self.cartas[idx1] == self.cartas[idx2]:
+            for idx in (idx1, idx2):
+                self.botoes[idx].config(state="disabled", disabledforeground="white")
+
+            self.pares_encontrados += 1
+            self.tempo_restante += 2
+            self.atualizar_label_tempo(bonus=True)
+
+            if self.pares_encontrados == self.total_pares:
+                self.concluir_nivel()
+        else:
+            for idx in (idx1, idx2):
+                self.botoes[idx].config(text="?", bg="#95A5A6")
+
+        self.selecionados.clear()
+        self.bloqueado = False
+
+    def concluir_nivel(self):
+        self.jogo_ativo = False
+        self.cancelar_timer()
+
+        if self.nivel < 5:
+            messagebox.showinfo(
+                "Nível Concluído!",
+                f"Você passou do Nível {self.nivel} com {self.tempo_restante}s sobrando!\nPrepare-se para o Nível {self.nivel + 1}.",
+            )
+            self.nivel += 1
+            self.carregar_nivel()
+        else:
+            messagebox.showinfo(
+                "PARABÉNS! CAMPEÃO!",
+                f"Você venceu todos os 5 níveis contra o relógio!\nTotal de jogadas na campanha: {self.jogadas_totais}",
+            )
+            self.reiniciar_jogo()
+
+
+if __name__ == "__main__":
+    janela = tk.Tk()
+    JogoMemoriaTempo(janela)
+    janela.mainloop()

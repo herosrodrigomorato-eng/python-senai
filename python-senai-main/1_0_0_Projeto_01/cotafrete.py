@@ -29,13 +29,11 @@ def calcular(destino_id, embalagem, y, x, z, w, itens=1):
 
     nome, dist = AEROPORTOS[destino_id]
 
-    f = 0.26 if embalagem == "1" else 0.37
+    f = 0.015 if embalagem == "1" else 0.026
 
     custo_unit = ((y * x * z * w) * (1 + f)) * (1 + (dist * 9.8))
 
     return nome, dist, custo_unit * itens
-
-
 def executar():
     print("\n--- COTAÇÃO DE FRETE (Origem: Viracopos) ---")
 

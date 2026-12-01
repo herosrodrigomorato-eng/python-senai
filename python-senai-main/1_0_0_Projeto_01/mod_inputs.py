@@ -1,4 +1,3 @@
-
 import getpass
 def recebe_str(mensagem): 
     while True : 
