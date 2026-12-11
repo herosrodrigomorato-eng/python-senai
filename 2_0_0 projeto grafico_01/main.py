@@ -1,10 +1,12 @@
 
 import customtkinter as ctk
 import menu
-
 from PIL import Image
-SENHA="1234"
+SENHA="123"
 EMAIL="heros"
+def validar_sistema():
+   janela.destroy()
+   menu.abrir_menu()
 
 def validar_login():
     email_digitado = email.get()
@@ -12,6 +14,9 @@ def validar_login():
     
     if email_digitado == EMAIL and senha_digitada == SENHA:
       status_login.configure(text="Login realizado com sucesso!",text_color="green",font=("terminal",15,"bold"))
+      botao.configure(state="disabled")
+      janela.after(500, validar_sistema)
+      
     else:
       status_login.configure(text="Email e/ou senha incorretos!",text_color="red",font=("terminal",15,"bold"),width=300,height=40, )
 
@@ -44,7 +49,6 @@ botao.pack(pady=10)
 
 status_login=ctk.CTkLabel(janela,text="aqui mostrara o status do login",font=("Arial",10,"bold"))
 status_login.pack(pady=10)
-
 
 janela.mainloop()
 
